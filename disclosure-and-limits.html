@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editorial Disclosure and Technical Limits | Video Quality Field Manual</title>
+<meta name="description" content="Who maintains the Video Quality Field Manual, how PixelatedFix is related, and the technical and evidentiary limits of video enhancement.">
+<meta name="robots" content="index, follow"><link rel="canonical" href="https://tover0314-w.github.io/video-quality-field-manual/disclosure-and-limits.html"><link rel="stylesheet" href="styles.css">
+</head><body>
+<a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="./">Video Quality Field Manual <small>by PixelatedFix</small></a><nav aria-label="Primary"><a href="./">Start</a><a href="artifact-classification.html">Artifacts</a><a href="lineage-forensics.html">Lineage</a><a href="ffprobe-workbench.html">FFprobe</a><a href="encode-experiments.html">Experiments</a><a href="delivery-debugging.html">Delivery</a><a href="enhancement-evaluation.html">Evaluation</a></nav></div></header>
+<section class="hero"><div class="hero-inner"><p class="eyebrow">Editorial policy</p><h1>Disclosure, scope, and limits.</h1><p class="lede">This manual is maintained by the PixelatedFix team. That commercial relationship is stated so readers can distinguish independent diagnostic advice from the optional product path.</p></div></section>
+<main id="content"><div class="layout"><article>
+<h2 id="owner">Who publishes this manual</h2>
+<p>PixelatedFix publishes and maintains this technical reference. PixelatedFix is a commercial online video-enhancement service. The team therefore has an interest in video-quality problems and in readers who may eventually need an enhancement workflow.</p>
+<p>The editorial order is deliberately source-first: find a clean original, correct an export, preserve a byte-identical transfer, or fix rendition selection before considering paid processing. When a clean upstream file exists, using it is the recommendation even though that creates no product transaction.</p>
+<h2 id="product">Where the product is relevant</h2>
+<p>When the best surviving, user-owned source is already compressed or undersized, an enhancement test may be reasonable. The <a href="https://pixelatedfix.com/fix-pixelated-video">PixelatedFix pixelated-video diagnosis and repair guide</a> shows the product’s workflow and limits. That is the only commercial product link in this manual; it is included here in the explicit disclosure context rather than repeated through the technical procedures.</p>
+<p>The link does not imply that every artifact is repairable. Upload, export, playback, focus, motion, exposure, and source-provenance problems may require a different remedy.</p>
+<h2 id="limits">What enhancement cannot establish</h2>
+<p>Compression and downsampling discard information. A model can infer or synthesize a visually plausible pattern, but plausibility does not prove that the same pattern existed in the scene. An enlarged output should not be described as recovered native detail unless it can be checked against an independent reference.</p>
+<ul><li>Unreadable text may become letter-like without becoming accurate.</li><li>A face may look sharper while identity-relevant features drift.</li><li>Foliage, hair, pores, and masonry may acquire coherent-looking synthetic texture.</li><li>Deblocking can remove real low-contrast edges along with block boundaries.</li><li>Denoising can erase intentional grain and produce temporal waxiness.</li><li>Sharpening can increase perceived crispness while amplifying ringing.</li><li>Frame interpolation can improve smoothness while inventing incorrect object shapes.</li></ul>
+<h2 id="evidence">Not a forensic authentication method</h2>
+<p>This manual uses “forensics” in the limited sense of tracing file lineage and making transformations reproducible. Enhancement is not authentication. Do not use a generated output alone to identify a person, read a license plate, claim that an object existed, or resolve an evidentiary dispute. Preserve originals and seek a qualified forensic examiner for legal or high-stakes use.</p>
+<h2 id="privacy">Privacy and rights</h2>
+<p>Only process media you are authorized to use. Remove confidential identifiers from published logs. Hashes can still be sensitive when they identify a private asset. Reproducibility never requires publishing the underlying video when consent, confidentiality, safety, or licensing prevents it; a redacted manifest and synthetic test asset may be more appropriate.</p>
+<h2 id="method">Editorial method</h2>
+<p>Technical pages favor commands that can be inspected and repeated. Observations are separated from causal inferences. No vendor is blamed without a controlled comparison or public documentation. Product claims are confined to the disclosed product page, and success is not assumed from output dimensions alone.</p>
+<p>Corrections can be proposed through the public source repository. A correction should name the page, the specific claim, evidence or a reproducible counterexample, and the proposed bounded wording. Commercial pitches, link exchanges, and undisclosed sponsored additions are out of scope.</p>
+<h2 id="license">Reuse</h2>
+<p>The site’s original text and code are published under the repository license. Command examples are provided without warranty; test on copies and verify output before applying a process to irreplaceable media.</p>
+<div class="note good"><strong>Summary:</strong> diagnose first, keep the cleanest source, disclose transformations, compare motion at delivery size, and never confuse generated plausibility with recovered evidence.</div>
+<div class="next"><a href="enhancement-evaluation.html">← Enhancement evaluation</a><a href="./">Return to start →</a></div>
+</article><aside class="toc" aria-label="On this page"><strong>On this page</strong><a href="#owner">Publisher</a><a href="#product">Product relevance</a><a href="#limits">Technical limits</a><a href="#evidence">Forensic limits</a><a href="#privacy">Privacy</a><a href="#method">Editorial method</a><a href="#license">Reuse</a></aside></div></main>
+<footer class="site-footer"><div class="footer-inner"><p>Maintained by PixelatedFix as an open, diagnostic-first technical reference.</p><p>Last reviewed: 29 July 2026</p></div></footer></body></html>

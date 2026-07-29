@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Video Quality Field Manual — Evidence-First Diagnostics</title>
+  <meta name="description" content="A reproducible, source-first field manual for diagnosing blockiness, softness, blur, noise and poor video playback before re-encoding or enhancing footage.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://tover0314-w.github.io/video-quality-field-manual/">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Video Quality Field Manual","description":"Evidence-first diagnostics for compressed, soft, noisy, or poorly delivered video.","author":{"@type":"Organization","name":"PixelatedFix"},"publisher":{"@type":"Organization","name":"PixelatedFix"},"datePublished":"2026-07-29","dateModified":"2026-07-29","mainEntityOfPage":"https://tover0314-w.github.io/video-quality-field-manual/"}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="./">Video Quality Field Manual <small>by PixelatedFix</small></a><nav aria-label="Primary"><a aria-current="page" href="./">Start</a><a href="artifact-classification.html">Artifacts</a><a href="lineage-forensics.html">Lineage</a><a href="ffprobe-workbench.html">FFprobe</a><a href="encode-experiments.html">Experiments</a><a href="delivery-debugging.html">Delivery</a><a href="enhancement-evaluation.html">Evaluation</a></nav></div></header>
+<section class="hero"><div class="hero-inner"><p class="eyebrow">Open technical reference · revision 1.0</p><h1>Diagnose the video before you “fix” it.</h1><p class="lede">Pixelation is a report from the viewer, not a diagnosis. This field manual turns vague quality complaints into a traceable investigation: classify what is visible, locate the first damaged generation, test one variable at a time, and stop when the evidence points to the source or delivery path.</p><div class="hero-meta"><span class="chip">No special software beyond FFmpeg</span><span class="chip">Reproducible test design</span><span class="chip">Honest restoration limits</span></div></div></section>
+<main id="content">
+  <article>
+    <div class="note"><strong>The working rule:</strong> preserve the earliest surviving file. Every avoidable transcode makes diagnosis harder and may manufacture the artifact you are trying to measure.</div>
+    <h2>Why symptom names are unreliable</h2>
+    <p>Two people can call the same clip “pixelated” while pointing at different failures. One sees 16-pixel macroblock boundaries during motion. Another sees a 540-line source enlarged on a 4K screen. A third is watching a temporary 360p platform rendition although the uploaded master is clean. Those cases have different causes and incompatible remedies. Sharpening a low-quality player rendition does not fix the upload; increasing container dimensions does not create camera detail; re-exporting a damaged chat download only adds another compression generation.</p>
+    <p>A useful investigation separates four layers: the scene captured by the lens or screen recorder, the stored source file, each exported or transferred derivative, and the player’s current presentation. Keep claims confined to the layer you actually inspected.</p>
+    <h2>The seven-pass workflow</h2>
+    <div class="grid">
+      <section class="card"><span class="step">PASS 01</span><h3>Name the artifact</h3><p>Inspect motion, texture, gradients, faces, and text. Decide whether you see blocking, ringing, blur, noise, scaling softness, cadence errors, or a combination.</p></section>
+      <section class="card"><span class="step">PASS 02</span><h3>Build the lineage</h3><p>Inventory camera originals, editor exports, cloud copies, message downloads, platform downloads, and screen recordings without overwriting any of them.</p></section>
+      <section class="card"><span class="step">PASS 03</span><h3>Extract comparable facts</h3><p>Use FFprobe to collect codec, dimensions, timing, pixel format, color description, duration, size, and bitrate for every generation.</p></section>
+      <section class="card"><span class="step">PASS 04</span><h3>Create matched evidence</h3><p>Choose identical timestamps and crops. Include still detail, rapid motion, dark gradients, and small text so a method cannot win on one flattering frame.</p></section>
+      <section class="card"><span class="step">PASS 05</span><h3>Test one change</h3><p>Compare the source against a controlled encode or a simple high-quality resize. Hold dimensions, codec, rate control, and player constant except for the variable under test.</p></section>
+      <section class="card"><span class="step">PASS 06</span><h3>Check delivery</h3><p>Compare the local master with the actual decoded stream and rendered size. Confirm whether the platform is still processing or auto-selecting a smaller rendition.</p></section>
+      <section class="card"><span class="step">PASS 07</span><h3>Evaluate in motion</h3><p>If enhancement remains justified, compare it with an ordinary resize baseline and record false detail, flicker, halos, altered text, and temporal instability.</p></section>
+    </div>
+    <h2>A compact decision matrix</h2>
+    <table>
+      <thead><tr><th>Evidence</th><th>Most defensible next action</th></tr></thead>
+      <tbody>
+        <tr><td>Camera source is clean; first editor export is visibly damaged</td><td>Return to the clean source and correct export settings. Do not enhance the damaged export.</td></tr>
+        <tr><td>Local master is clean; downloaded message copy is smaller or more blocky</td><td>Transfer the original as a file or through a link that preserves it.</td></tr>
+        <tr><td>Local master is clean; platform player reports a low rendition</td><td>Wait for processing, select the intended rendition, and check network/player behavior.</td></tr>
+        <tr><td>Every surviving generation contains the same missed focus or motion smear</td><td>Document capture damage. Treat later processing as cosmetic, not recovery of exact detail.</td></tr>
+        <tr><td>Only remaining source is genuinely undersized or compressed</td><td>Preserve it; test a short cleanup or enlargement against a normal resize baseline.</td></tr>
+        <tr><td>A larger output changes letters, faces, or repeated patterns</td><td>Reject or reduce the treatment. Plausible invented structure is still invented.</td></tr>
+      </tbody>
+    </table>
+    <h2>What a good report contains</h2>
+    <p>A defensible report identifies the files by cryptographic hash, states which generation first shows the symptom, lists the commands and versions used, records exact timestamps, and distinguishes observation from inference. “Blocks become visible around the moving bicycle at 00:00:12.400” is an observation. “The messaging service probably transcoded the upload” is an inference until metadata or a controlled transfer confirms it.</p>
+    <p>Prefer bounded conclusions: “the 6 Mb/s encode preserved the test texture better than the 2 Mb/s encode at the same dimensions” or “the enhanced output reduced visible block edges but introduced a mild halo.” Avoid claiming that a 4K frame grid proves 4K scene detail.</p>
+    <div class="next"><span>Begin with <a href="artifact-classification.html">artifact classification →</a></span><span><a href="disclosure-and-limits.html">Editorial disclosure and scope</a></span></div>
+  </article>
+</main>
+<footer class="site-footer"><div class="footer-inner"><p>Maintained by PixelatedFix as an open, diagnostic-first technical reference. Product involvement and editorial limits are disclosed explicitly.</p><p>Last reviewed: 29 July 2026</p></div></footer>
+</body>
+</html>

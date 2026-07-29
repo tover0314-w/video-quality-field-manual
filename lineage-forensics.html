@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trace the First Damaged Video Generation | Video Quality Field Manual</title>
+<meta name="description" content="Build a file-lineage manifest, hash every video generation, compare matched frames, and locate where visible quality first changed.">
+<meta name="robots" content="index, follow"><link rel="canonical" href="https://tover0314-w.github.io/video-quality-field-manual/lineage-forensics.html"><link rel="stylesheet" href="styles.css">
+</head><body>
+<a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="./">Video Quality Field Manual <small>by PixelatedFix</small></a><nav aria-label="Primary"><a href="./">Start</a><a href="artifact-classification.html">Artifacts</a><a aria-current="page" href="lineage-forensics.html">Lineage</a><a href="ffprobe-workbench.html">FFprobe</a><a href="encode-experiments.html">Experiments</a><a href="delivery-debugging.html">Delivery</a><a href="enhancement-evaluation.html">Evaluation</a></nav></div></header>
+<section class="hero"><div class="hero-inner"><p class="eyebrow">Field procedure 02</p><h1>Find the first bad generation.</h1><p class="lede">Treat every export, transfer, and download as a separate specimen. A clean upstream copy usually beats any attempt to reconstruct what a later generation discarded.</p></div></section>
+<main id="content"><div class="layout"><article>
+<h2 id="preserve">Preserve before opening an editor</h2>
+<p>Copy candidate files into a read-only evidence directory or otherwise prevent accidental replacement. Do not rename a new export over an old one. Preserve sidecar metadata and keep the original filesystem timestamps where possible. A media library may display multiple thumbnails for the same underlying asset, while a cloud or messaging app may silently substitute an optimized derivative.</p>
+<p>Use neutral names that encode sequence but not conclusions: <code>01-device-original.mov</code>, <code>02-editor-export.mp4</code>, <code>03-cloud-download.mp4</code>, <code>04-chat-download.mp4</code>. If the path is unknown, say so. “Received by email” is useful provenance; “original” is not, unless capture provenance is actually established.</p>
+<h2 id="hash">Hash the specimens</h2>
+<p>A SHA-256 digest proves whether two byte streams are identical and makes notes unambiguous. It does not prove visual quality or origin. On macOS and Linux:</p>
+<pre><code>shasum -a 256 01-device-original.mov 02-editor-export.mp4
+
+# GNU systems may use:
+sha256sum 01-device-original.mov 02-editor-export.mp4</code></pre>
+<p>Two differently named files with the same digest are the same generation. Two different digests may still decode to identical video—for example, after metadata-only changes—so hashes narrow the investigation but do not replace stream comparison.</p>
+<h2 id="manifest">Build a lineage manifest</h2>
+<table><thead><tr><th>ID</th><th>How obtained</th><th>Parent hypothesis</th><th>Operation</th><th>Confidence</th></tr></thead><tbody>
+<tr><td>01</td><td>Copied from camera card</td><td>Capture</td><td>File copy</td><td>High</td></tr><tr><td>02</td><td>Saved by editor</td><td>01</td><td>Timeline render/export</td><td>High</td></tr><tr><td>03</td><td>Downloaded from cloud share</td><td>02</td><td>Unknown: pass-through or transcode</td><td>Medium</td></tr><tr><td>04</td><td>Saved from chat</td><td>02 or 03</td><td>Unknown delivery derivative</td><td>Low</td></tr>
+</tbody></table>
+<p>Record the application version, export preset, selected timeline, date, account or device context, and whether the sender chose a “file,” “document,” “HD,” or “data saver” path. These facts often explain more than codec names do.</p>
+<h2 id="timestamps">Choose content timestamps, not just clock timestamps</h2>
+<p>A trimmed or frame-rate-converted derivative may shift the same moment. Start with a visible sync event—a cut, flash, clap, subtitle change, or distinctive motion—then record the corresponding timestamp in each file. Compare the same content, not blindly the same timecode.</p>
+<pre><code>mkdir -p evidence-frames
+
+ffmpeg -ss 00:00:12.400 -i 01-device-original.mov \
+  -frames:v 1 -vsync 0 evidence-frames/01-12400.png
+
+ffmpeg -ss 00:00:12.167 -i 02-editor-export.mp4 \
+  -frames:v 1 -vsync 0 evidence-frames/02-12167.png</code></pre>
+<p>Seeking before the input is faster but can land near a keyframe depending on format and build. For exact forensic extraction, decode into the target or verify the decoded frame using frame timestamps. State which method you used.</p>
+<h2 id="crops">Make matched crops without rescaling</h2>
+<p>Crop the same subject at native decoded pixels. If dimensions differ, do not rescale silently. Save a native crop from each and, separately, create display-size comparisons with the scaling filter and algorithm documented.</p>
+<pre><code>ffmpeg -i 01-device-original.mov \
+  -vf "select='eq(n,372)',crop=480:320:880:260" \
+  -vsync 0 -frames:v 1 evidence-frames/01-crop.png
+
+ffmpeg -i 02-editor-export.mp4 \
+  -vf "select='eq(n,365)',crop=480:320:880:260" \
+  -vsync 0 -frames:v 1 evidence-frames/02-crop.png</code></pre>
+<h2 id="firstbad">Bracket the transition</h2>
+<p>Compare adjacent known generations, not only the best and worst. If 01 and 02 are clean but 03 is blocky, the transition is between 02 and 03; investigating camera focus or the editor’s first render is then wasted effort. If 03 and 04 share the defect exactly, 04 may simply inherit it.</p>
+<p>Use at least three scene classes. A generation can preserve a static talking head yet collapse in confetti or a night pan. The “first bad generation” may therefore be artifact-specific: one stage introduces chroma subsampling damage to colored text, while a later stage introduces motion blocks.</p>
+<div class="note good"><strong>Strong stopping condition:</strong> when a clean, earlier file contains everything needed for the deliverable, return to it. Restoration of the later derivative is no longer the primary path.</div>
+<h2 id="report">Separate certainty levels</h2>
+<ul><li><strong>Observed:</strong> dimensions fell from 1920 × 1080 to 854 × 480 between specimens 02 and 03.</li><li><strong>Supported inference:</strong> specimen 03 is a derivative rather than a byte-preserving transfer.</li><li><strong>Unverified inference:</strong> a particular service created it. Confirm with a controlled upload/download before naming the service as cause.</li></ul>
+<div class="next"><a href="artifact-classification.html">← Artifact classification</a><a href="ffprobe-workbench.html">Inspect metadata →</a></div>
+</article><aside class="toc" aria-label="On this page"><strong>On this page</strong><a href="#preserve">Preserve files</a><a href="#hash">Hash specimens</a><a href="#manifest">Lineage manifest</a><a href="#timestamps">Matched moments</a><a href="#crops">Native crops</a><a href="#firstbad">Bracket transition</a><a href="#report">Certainty levels</a></aside></div></main>
+<footer class="site-footer"><div class="footer-inner"><p>Maintained by PixelatedFix as an open, diagnostic-first technical reference.</p><p>Last reviewed: 29 July 2026</p></div></footer></body></html>

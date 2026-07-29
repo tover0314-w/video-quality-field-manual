@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evaluate Video Enhancement Without Cherry-Picking</title>
+<meta name="description" content="A motion-first protocol for comparing denoising, deblocking, sharpening, restoration, and upscaling against honest baselines and stop conditions.">
+<meta name="robots" content="index, follow"><link rel="canonical" href="https://tover0314-w.github.io/video-quality-field-manual/enhancement-evaluation.html"><link rel="stylesheet" href="styles.css">
+</head><body>
+<a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="./">Video Quality Field Manual <small>by PixelatedFix</small></a><nav aria-label="Primary"><a href="./">Start</a><a href="artifact-classification.html">Artifacts</a><a href="lineage-forensics.html">Lineage</a><a href="ffprobe-workbench.html">FFprobe</a><a href="encode-experiments.html">Experiments</a><a href="delivery-debugging.html">Delivery</a><a aria-current="page" href="enhancement-evaluation.html">Evaluation</a></nav></div></header>
+<section class="hero"><div class="hero-inner"><p class="eyebrow">Field procedure 06</p><h1>Evaluate motion, not a hero frame.</h1><p class="lede">Restoration can reduce distracting artifacts and create a cleaner enlargement. It can also hallucinate texture, rewrite text, erase intentional grain, and make detail flicker. A credible evaluation is designed to expose both.</p></div></section>
+<main id="content"><div class="layout"><article>
+<h2 id="gate">Pass the eligibility gate</h2>
+<p>Before enhancement, establish that no cleaner upstream source is available, a corrected export cannot solve the problem, and the defect is not confined to playback or transfer. If the source was intentionally soft or grainy, agree on whether the goal is faithful preservation or a stylistic reinterpretation. These are different tasks.</p>
+<p>Define the deliverable in viewing terms: target frame dimensions, typical screen size, viewing distance, motion importance, codec constraint, and whether small text or identity-critical faces must remain exact. “Make it 4K” is a container requirement, not an evaluation criterion.</p>
+<h2 id="set">Create a balanced challenge set</h2>
+<table><thead><tr><th>Scene class</th><th>Reveals</th><th>Failure to record</th></tr></thead><tbody>
+<tr><td>Hair, foliage, fabric, gravel</td><td>Fine and stochastic texture</td><td>Plastic smoothing; invented repeating patterns</td></tr><tr><td>Fast pan, water, hands, traffic</td><td>Temporal stability and occlusion handling</td><td>Crawling edges; object tearing; texture popping</td></tr><tr><td>Night sky, smoke, wall gradients</td><td>Quantization and denoising</td><td>Banding; blotches; unstable shadow detail</td></tr><tr><td>Faces at several sizes</td><td>Identity and natural surface texture</td><td>Changed features; waxy skin; false eyelashes or teeth</td></tr><tr><td>Captions, logos, user interfaces</td><td>Semantic fidelity of thin strokes</td><td>Changed characters; fused borders; false legibility</td></tr>
+</tbody></table>
+<p>Select intervals before seeing candidate outputs to prevent cherry-picking. Keep exact timestamps and crops. Include a mundane segment as well as known stress scenes, because aggressive processing can damage ordinary footage that looks fine at the chosen showcase moment.</p>
+<h2 id="comparators">Use three comparators</h2>
+<ol><li><strong>Source at intended size:</strong> establishes the real problem.</li><li><strong>Conventional resize:</strong> isolates the benefit beyond good interpolation.</li><li><strong>Enhanced candidate:</strong> the complete processing and delivery path under test.</li></ol>
+<p>When practical, retain a processing output before final lossy delivery encoding. If ringing appears only in the delivery file, changing the restoration model is the wrong response. Match codec budget when comparing paths.</p>
+<h2 id="motion">Inspect temporal identity</h2>
+<p>Play each interval repeatedly at normal speed, then half speed, then step frames. Ask whether a texture remains the same material through motion. Synthetic pores, leaves, brick joints, or text strokes may look plausible in one frame yet change structure every frame. This “boiling” is often more objectionable than the original softness.</p>
+<p>Inspect occlusion boundaries where hands cross faces, vehicles cross lights, or hair crosses a background. Temporal methods must decide what disappears and reappears. Look for translucent trails, duplicated edges, holes, and delayed detail.</p>
+<h2 id="language">Use bounded result language</h2>
+<table><thead><tr><th>Supported</th><th>Avoid</th></tr></thead><tbody>
+<tr><td>“Reduced visible block boundaries in the wall gradient.”</td><td>“Recovered the original wall texture.”</td></tr><tr><td>“Created a cleaner 1080p enlargement at the target display size.”</td><td>“Converted 480p into true native 1080p.”</td></tr><tr><td>“Increased edge contrast, with a light halo on white text.”</td><td>“Restored every detail perfectly.”</td></tr><tr><td>“Did not make the license plate reliably readable.”</td><td>“Revealed text” when characters are model-generated.</td></tr>
+</tbody></table>
+<h2 id="scorecard">Adopt a timestamped scorecard</h2>
+<p>For each interval, record block visibility, edge ringing, texture retention, temporal stability, face identity, text fidelity, gradient smoothness, noise character, and subjective preference at delivery size. Use a small anchored scale—such as unacceptable, worse, neutral, better, clearly better—and add an observation. A number without a timestamped reason is difficult to audit.</p>
+<h2 id="stop">Reject confidently</h2>
+<p>Stop when letters or logos change, faces drift, texture flickers, intentional detail is removed, halos dominate, or improvement appears only at extreme zoom. Also stop when a clean source emerges or a simple resize is equivalent in the real delivery context. Processing the full duration is not a success criterion.</p>
+<div class="note warn"><strong>Critical limit:</strong> a plausible high-frequency pattern is not evidence that the camera captured that pattern. Enhancement outputs should not be used to assert identity, read uncertain text, or establish forensic facts without independent evidence.</div>
+<h2 id="reproduce">Publish enough to reproduce the claim</h2>
+<p>Include source characteristics and hash where sharing is permitted, sample boundaries, tool/model version, all settings, hardware-sensitive options, processing order, output metadata, final encode settings, and both favorable and unfavorable timestamped observations. Protect faces, confidential material, and licensed footage; reproducibility does not override privacy or copyright.</p>
+<div class="next"><a href="delivery-debugging.html">← Delivery debugging</a><a href="disclosure-and-limits.html">Scope and disclosure →</a></div>
+</article><aside class="toc" aria-label="On this page"><strong>On this page</strong><a href="#gate">Eligibility gate</a><a href="#set">Challenge set</a><a href="#comparators">Comparators</a><a href="#motion">Temporal identity</a><a href="#language">Result language</a><a href="#scorecard">Scorecard</a><a href="#stop">Reject conditions</a><a href="#reproduce">Reproducibility</a></aside></div></main>
+<footer class="site-footer"><div class="footer-inner"><p>Maintained by PixelatedFix as an open, diagnostic-first technical reference.</p><p>Last reviewed: 29 July 2026</p></div></footer></body></html>

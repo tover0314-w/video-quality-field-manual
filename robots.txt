@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tover0314-w.github.io/video-quality-field-manual/sitemap.xml

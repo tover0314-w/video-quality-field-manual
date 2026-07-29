@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FFprobe Workbench for Video Quality Diagnosis</title>
+<meta name="description" content="Practical FFprobe and FFmpeg commands for comparing video streams, frame timing, color metadata, packet sizes, keyframes, and decoded frames without re-encoding.">
+<meta name="robots" content="index, follow"><link rel="canonical" href="https://tover0314-w.github.io/video-quality-field-manual/ffprobe-workbench.html"><link rel="stylesheet" href="styles.css">
+</head><body>
+<a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="./">Video Quality Field Manual <small>by PixelatedFix</small></a><nav aria-label="Primary"><a href="./">Start</a><a href="artifact-classification.html">Artifacts</a><a href="lineage-forensics.html">Lineage</a><a aria-current="page" href="ffprobe-workbench.html">FFprobe</a><a href="encode-experiments.html">Experiments</a><a href="delivery-debugging.html">Delivery</a><a href="enhancement-evaluation.html">Evaluation</a></nav></div></header>
+<section class="hero"><div class="hero-inner"><p class="eyebrow">Field procedure 03</p><h1>Interrogate the file without changing it.</h1><p class="lede">FFprobe reports container, stream, frame, and packet facts. It cannot see whether an image looks good, but it can identify discontinuities that make a visual hypothesis testable.</p></div></section>
+<main id="content"><div class="layout"><article>
+<h2 id="version">Record the tool version</h2>
+<pre><code>ffprobe -version
+ffmpeg -version</code></pre>
+<p>Keep version output with the report. Field availability and decoder behavior vary by build. Run the same installed binary and the same command against every specimen.</p>
+<h2 id="baseline">Create a comparable JSON baseline</h2>
+<pre><code>ffprobe -v error \
+  -select_streams v:0 \
+  -show_entries stream=index,codec_name,profile,codec_tag_string,width,height,\
+sample_aspect_ratio,display_aspect_ratio,pix_fmt,level,avg_frame_rate,r_frame_rate,\
+time_base,start_time,duration,bit_rate,nb_frames,color_range,color_space,\
+color_transfer,color_primaries,field_order \
+  -show_entries format=format_name,start_time,duration,size,bit_rate \
+  -of json 01-device-original.mov \
+  &gt; 01-device-original.ffprobe.json</code></pre>
+<p>Repeat for every generation. A missing value means “not reported in this context,” not zero. Container bitrate is approximately file size divided by duration and includes audio and overhead. Codec efficiency and scene complexity prevent bitrate from functioning as a universal quality score.</p>
+<h2 id="interpret">Read fields as transitions</h2>
+<table><thead><tr><th>Signal</th><th>Question it can support</th><th>What it cannot prove</th></tr></thead><tbody>
+<tr><td><code>width</code>, <code>height</code>, sample aspect ratio</td><td>Was the stored grid or pixel shape changed?</td><td>How much true scene detail survives</td></tr>
+<tr><td>codec, profile, level, pixel format</td><td>Was a stream encoded into a different representation?</td><td>That one codec is visually better at these settings</td></tr>
+<tr><td>average and real frame-rate fields</td><td>Did nominal timing representation change?</td><td>That frames are unique or evenly presented</td></tr>
+<tr><td>duration, start time, frame count</td><td>Was the asset trimmed or retimed?</td><td>Exact frame correspondence without timestamps</td></tr>
+<tr><td>color range, matrix, transfer, primaries</td><td>Did color signaling change or disappear?</td><td>That all decoders honored the signaling correctly</td></tr>
+<tr><td>size and bitrate</td><td>Did data allocation change sharply for matched content?</td><td>A standalone quality grade</td></tr>
+</tbody></table>
+<h2 id="frames">Inspect frame timing and picture types</h2>
+<pre><code>ffprobe -v error -select_streams v:0 \
+  -show_frames \
+  -show_entries frame=best_effort_timestamp_time,pkt_duration_time,\
+pict_type,key_frame,coded_picture_number \
+  -of csv=p=0 02-editor-export.mp4 \
+  &gt; 02-frames.csv</code></pre>
+<p>Look for irregular timestamp intervals, repeated timestamps, long gaps, and keyframe placement near visible transitions. Picture type alone is not a quality measurement; an I-frame can be heavily quantized and a predicted frame can be excellent. It helps explain why corruption or seek behavior begins at particular boundaries.</p>
+<h2 id="packets">Examine packet allocation around an event</h2>
+<pre><code>ffprobe -v error -select_streams v:0 \
+  -read_intervals 12%+3 \
+  -show_packets \
+  -show_entries packet=pts_time,dts_time,duration_time,size,flags \
+  -of csv=p=0 02-editor-export.mp4</code></pre>
+<p>Packet sizes can reveal an allocation change around a hard cut or complex motion, but containers may fragment data differently and codec frames do not map naively to packets. Treat the trace as supporting evidence, never as a perceptual score.</p>
+<h2 id="decode">Verify the decoder actually sees frames</h2>
+<pre><code>ffmpeg -v error -i 02-editor-export.mp4 \
+  -map 0:v:0 -f null -</code></pre>
+<p>This full decode catches truncated data and decoder errors without creating an output file. Silence means FFmpeg reported no errors at the chosen log level; it does not mean the image is visually clean.</p>
+<h2 id="checksums">Compare decoded frames when streams differ</h2>
+<pre><code>ffmpeg -v error -i candidate-a.mp4 -map 0:v:0 \
+  -f framemd5 candidate-a.framemd5
+
+ffmpeg -v error -i candidate-b.mp4 -map 0:v:0 \
+  -f framemd5 candidate-b.framemd5</code></pre>
+<p>Matching frame hashes demonstrate identical decoded samples for the compared mapping. Non-matching hashes are expected after any lossy encode, color conversion, scaling, or timing change. Normalize only when your question requires it, and record every normalization filter because it changes what equality means.</p>
+<h2 id="batch">A safe batch pattern</h2>
+<pre><code>mkdir -p reports
+for f in specimens/*.mp4 specimens/*.mov; do
+  [ -e "$f" ] || continue
+  name=$(basename "$f")
+  ffprobe -v error -show_format -show_streams \
+    -of json "$f" &gt; "reports/${name}.json"
+done</code></pre>
+<div class="note warn"><strong>Common trap:</strong> <code>r_frame_rate</code> is not a trustworthy statement that a file is constant frame rate. Inspect timestamps, durations, and the capture/edit context.</div>
+<h2 id="reporting">Report facts and unknowns</h2>
+<p>A useful conclusion might read: “The cloud download is 1280 × 720 H.264 yuv420p at 2.1 Mb/s total, while the matched editor master is 1920 × 1080 HEVC yuv420p10le at 11.8 Mb/s. Their durations differ by 0.034 seconds. This proves a different stored representation and supports a derivative hypothesis; it does not by itself identify the service that encoded it.”</p>
+<div class="next"><a href="lineage-forensics.html">← File lineage</a><a href="encode-experiments.html">Run controlled experiments →</a></div>
+</article><aside class="toc" aria-label="On this page"><strong>On this page</strong><a href="#version">Version</a><a href="#baseline">JSON baseline</a><a href="#interpret">Interpret fields</a><a href="#frames">Frame timing</a><a href="#packets">Packet trace</a><a href="#decode">Decode test</a><a href="#checksums">Frame hashes</a><a href="#batch">Batch pattern</a><a href="#reporting">Reporting</a></aside></div></main>
+<footer class="site-footer"><div class="footer-inner"><p>Maintained by PixelatedFix as an open, diagnostic-first technical reference.</p><p>Last reviewed: 29 July 2026</p></div></footer></body></html>

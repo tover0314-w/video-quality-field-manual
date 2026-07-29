@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controlled Video Encode Experiments | Video Quality Field Manual</title>
+<meta name="description" content="Design short FFmpeg encode experiments with controlled variables, matched playback, simple resize baselines, and useful stop conditions.">
+<meta name="robots" content="index, follow"><link rel="canonical" href="https://tover0314-w.github.io/video-quality-field-manual/encode-experiments.html"><link rel="stylesheet" href="styles.css">
+</head><body>
+<a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="./">Video Quality Field Manual <small>by PixelatedFix</small></a><nav aria-label="Primary"><a href="./">Start</a><a href="artifact-classification.html">Artifacts</a><a href="lineage-forensics.html">Lineage</a><a href="ffprobe-workbench.html">FFprobe</a><a aria-current="page" href="encode-experiments.html">Experiments</a><a href="delivery-debugging.html">Delivery</a><a href="enhancement-evaluation.html">Evaluation</a></nav></div></header>
+<section class="hero"><div class="hero-inner"><p class="eyebrow">Field procedure 04</p><h1>Change one variable, not the whole pipeline.</h1><p class="lede">A useful test explains why an output changed. Keep the input interval, decoder, dimensions, frame rate, color path, player, and viewing size fixed unless one of them is the variable under investigation.</p></div></section>
+<main id="content"><div class="layout"><article>
+<h2 id="segment">Extract a short lossless working segment</h2>
+<p>Choose a representative interval before processing a complete asset. Direct stream copy is fast and preserves encoded samples, but its start may be constrained by keyframes. A lossless intermediate decodes and re-encodes exactly within its defined pixel format while consuming more space. Pick the method that matches the question.</p>
+<pre><code># Fast packet copy; verify the actual start timestamp
+ffmpeg -ss 00:01:12 -i source.mov -t 15 -map 0:v:0 -map 0:a? \
+  -c copy test-copy.mkv
+
+# Frame-controlled lossless video sample for experiments
+ffmpeg -ss 00:01:12 -i source.mov -t 15 -map 0:v:0 \
+  -c:v ffv1 -level 3 -g 1 -an test-lossless.mkv</code></pre>
+<p>Document whether audio was excluded, which stream was selected, and whether color or pixel format was converted. Lossless encoding preserves the samples provided to it; an implicit format conversion can still change those samples.</p>
+<h2 id="matrix">Build a small test matrix</h2>
+<p>Start with three outputs, not thirty. Include a reference, a practical candidate, and a deliberately constrained candidate that makes the tradeoff visible. For example, test one codec and constant dimensions at three CRF values, or hold rate control constant while comparing two scales. Do not change codec, bitrate, frame rate, scale, denoise, and sharpening simultaneously.</p>
+<pre><code># Same dimensions and encoder; only CRF changes
+for q in 18 23 30; do
+  ffmpeg -i test-lossless.mkv -an \
+    -c:v libx264 -preset slow -crf "$q" -pix_fmt yuv420p \
+    "x264-crf-${q}.mp4"
+done</code></pre>
+<p>CRF values are encoder-specific control settings, not comparable quality units across codecs. Preset changes can alter compression efficiency and tool choices, so hold the preset fixed when studying CRF.</p>
+<h2 id="baseline">Use a plain resize baseline</h2>
+<p>When testing an upscaler or restoration method, compare it to a conventional, documented resize. Otherwise the simple benefit of displaying more samples may be attributed to the treatment.</p>
+<pre><code>ffmpeg -i test-lossless.mkv -an \
+  -vf "scale=1920:1080:flags=lanczos" \
+  -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p \
+  baseline-lanczos-1080p.mp4</code></pre>
+<p>The exact baseline depends on the delivery goal. Preserve aspect ratio rather than forcing dimensions that stretch the picture. State whether padding, cropping, or sample-aspect correction was used.</p>
+<h2 id="playback">Normalize playback, not evidence</h2>
+<p>Compare outputs in the same player, on the same display, at the same rendered size, with player enhancement features disabled or held constant. A high-resolution file viewed at native pixels beside a smaller file at native pixels gives them different display sizes. Compare both that forensic view and an equal-presentation-size view.</p>
+<p>Randomize labels when subjective preference matters. Repeated A/B switching can reveal flicker and texture loss, but the evaluator should also watch complete motion without scrubbing. Keep original filenames in the manifest while using neutral presentation labels such as A, B, and C.</p>
+<h2 id="metrics">Use metrics only with aligned references</h2>
+<p>PSNR, SSIM, and VMAF require temporal and spatial alignment and a meaningful reference. A higher score against the source does not automatically mean a preferred restoration, and a generated-detail method may score poorly while appearing sharper. Conversely, oversmoothing can improve some metrics while erasing intentional grain. Record metric model/version, scale, pixel format, and alignment.</p>
+<pre><code># Example only: ensure both inputs are aligned and comparable first
+ffmpeg -i candidate.mp4 -i reference.mp4 \
+  -lavfi "[0:v][1:v]ssim=stats_file=ssim.log" -f null -</code></pre>
+<h2 id="budget">Separate codec budget from processing</h2>
+<p>An enhancement output encoded at a much higher bitrate than its baseline may win because fewer new artifacts were added, not because the treatment is better. Encode the processed and baseline paths under comparable delivery constraints. Retain lossless or visually transparent intermediates so you can distinguish processing artifacts from final delivery encoding.</p>
+<h2 id="stop">Define stop conditions before testing</h2>
+<ul><li>The clean upstream source becomes available.</li><li>A less processed output is equal or better at the actual delivery size.</li><li>Text, logos, faces, or repeated geometry are altered.</li><li>Texture flickers or changes identity between frames.</li><li>File size or processing cost increases without a visible delivery benefit.</li><li>The problem exists only in a low-quality player rendition.</li></ul>
+<div class="note good"><strong>A negative result is useful:</strong> “no candidate improved the moving-text interval without new ringing” prevents a costly full-file process and narrows the next investigation.</div>
+<h2 id="log">Minimum experiment log</h2>
+<p>Record source hash; exact sample boundaries; command line; FFmpeg build; filters in order; encoder and preset; rate control; output pixel format and color signaling; output hash; player and rendered size; evaluator notes by timestamp; and acceptance/rejection reason. Store the log alongside results, not only in a chat thread.</p>
+<div class="next"><a href="ffprobe-workbench.html">← FFprobe workbench</a><a href="delivery-debugging.html">Debug delivery →</a></div>
+</article><aside class="toc" aria-label="On this page"><strong>On this page</strong><a href="#segment">Test segment</a><a href="#matrix">Test matrix</a><a href="#baseline">Resize baseline</a><a href="#playback">Playback control</a><a href="#metrics">Metrics</a><a href="#budget">Codec budget</a><a href="#stop">Stop conditions</a><a href="#log">Experiment log</a></aside></div></main>
+<footer class="site-footer"><div class="footer-inner"><p>Maintained by PixelatedFix as an open, diagnostic-first technical reference.</p><p>Last reviewed: 29 July 2026</p></div></footer></body></html>
